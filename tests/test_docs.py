@@ -29,12 +29,10 @@ def test_no_placeholders_or_em_dashes():
         assert "—" not in text, f"em-dash in {p}"
 
 
-HEADLINE = "**Build a small model for your task, on hardware you control.**"
-SUPPORT = ("Bring examples of your task. Learn from a large model running on your own machine, train a "
-           "small one, measure it honestly, and export it.")
-SECTIONS = ["What it does", "Try it", "Use your own data", "Understand the result",
-            "Large teacher and judge", "Go further", "Support and limitations"]
-README_CAP = 1100       # prose words: 018 halved the README (cap 681); 020 added a section and an example
+HEADLINE = "**Build your own small model from a large one that doesn't fit on your machine.**"
+SECTIONS = ["Your own task", "What the build tells you", "The large model", "Continue on another machine",
+            "Status"]
+README_CAP = 550        # prose words: 021 rebuilt the README around one claim
 
 
 def _section(title: str) -> str:
@@ -43,9 +41,13 @@ def _section(title: str) -> str:
     return m.group(1)
 
 
+def _top() -> str:
+    return README.split("\n## ", 1)[0]
+
+
 def test_readme_shape():
     lines = README.splitlines()
-    assert lines[2] == HEADLINE and lines[4] == SUPPORT
+    assert lines[0] == "# streamweights" and lines[2] == HEADLINE
     assert re.findall(r"^## (.+)$", README, re.M) == SECTIONS
     assert "shields.io" not in README
     badges = re.findall(r"!\[[^\]]*\]\(([^)]*badge[^)]*)\)", README)       # one badge, for the relay workflow only
@@ -54,104 +56,79 @@ def test_readme_shape():
         assert len(img) > 20, "image alt text must be descriptive"
     from scripts.readme_counts import count
     assert count(README)["prose_words"] <= README_CAP, "the README grew back"
+    assert len(lines) <= 70, "the README grew back"
 
 
-def test_what_it_does_spans_labeling_extraction_and_open_ended_answers_without_implementation_terms():
-    s = _section("What it does").lower()
-    assert "labeling" in s and "extraction" in s and "open-ended answers" in s
-    assert "two jobs" not in s and "any task" in s
-    assert "optional" in s and "judge" in s
-    for term in ("lora", "mlx", "pytorch", "embedding", "bf16", "adapter", "fenc", "lineage", "distill"):
-        assert term not in s, term
-
-
-def test_try_it_has_prerequisites_then_commands_then_the_models_answer():
-    s = _section("Try it")
-    before_commands = s.split("```", 1)[0]
-    for need in ("Python 3.10", "0.93 GB", "92 MB", "Apple silicon", "not training time"):
-        assert need in before_commands, need
-    assert "# setup" in s and "# training" in s and "# export, then inference" in s
-    blocks = re.findall(r"```\n(.*?)```", s, re.S)
-    assert blocks[0].startswith("# setup")
-    answer = next(b for b in blocks if "change_pin" in b)
-    assert answer.rstrip().endswith("change_pin"), "Try it ends the commands on the model's answer"
-    assert "SPILL_MIN_FREE_GB=2" in s.split("```", 1)[1].split("full capture")[-1] or "SPILL_MIN_FREE_GB=2" in s
-    assert s.index("spill plan tickets") > s.index("change_pin")
-    assert "spill report tickets" in s
+def test_top_states_the_claim_its_measurement_and_the_commands_ending_on_the_answer():
+    top = _top()
+    assert "141 GB" in top and "48 GB" in top
+    assert "(docs/reports/002-phase1.md)" in top, "the measurement links to the report that made it"
+    blocks = re.findall(r"```\n(.*?)```", top, re.S)
+    assert blocks[0].startswith("pip install git+https://github.com/streamweights/streamweights")
+    assert "spill init banking77-tiny/banking77.csv --input text --output label --project tickets" in blocks[0]
+    assert blocks[1].strip() == "change_pin", "the commands end on the model's answer"
+    assert "full capture" in top and "020-readme-capture.json" in top
 
 
 def test_disk_prerequisite_matches_the_code_and_the_capture_difference_is_stated():
     import json
     src = (ROOT / "streamweights/registry.py").read_text()
     assert 'environ.get("SPILL_MIN_FREE_GB", 20)' in src, "the default reserve is 20 GB"
-    s = _section("Try it")
-    assert "20 GB free-space reserve (`SPILL_MIN_FREE_GB`)" in s and "about 23 GB free" in s
-    assert "nearly full disk" in s and "with `SPILL_MIN_FREE_GB=2`, not the default" in s
+    top = _top()
+    assert "20 GB free-space reserve (`SPILL_MIN_FREE_GB`" in top and "about 23 GB free" in top
+    assert "`SPILL_MIN_FREE_GB=2`, not the default" in top
     cap = json.loads((ROOT / "docs/reports/data/020-readme-capture.json").read_text())
     assert "SPILL_MIN_FREE_GB" in (ROOT / "scripts/capture_readme.py").read_text()
     assert "SPILL_MIN_FREE_GB=2" in (ROOT / "docs/reports/018-readme-pass.md").read_text()
     assert cap["ok"]
 
 
-def test_own_data_section_shows_formats_schema_and_the_same_commands():
-    s = _section("Use your own data")
-    assert "The example is over" in s
-    assert "text,label" in s and "text,json" in s
-    assert "shape only" in s, "the snippets are labeled as format examples, not datasets"
-    assert '""order_id"": ""A-1655""' in s, "JSON cells use doubled quotes"
-    assert "spill init my-tickets.csv --input text --output label --project my-tickets" in s
-    assert "spill init orders.csv --input text --output json --schema schema.json --project orders" in s
-    for cmd in ("spill build my-tickets", "spill export my-tickets", "spill build orders",
-                "spill export orders"):
+def test_own_task_shows_the_csv_shape_and_the_same_commands():
+    s = _section("Your own task")
+    assert "text,label" in s and "shape only" in s, "the snippet is labeled as a format example, not a dataset"
+    for cmd in ("spill init my-tickets.csv --input text --output label --project my-tickets",
+                "spill build my-tickets", "spill export my-tickets"):
         assert cmd in s, cmd
-    assert "prompt,answer" in s and "spill init answers.csv --input prompt --output answer --project answers" in s
-    assert "spill build answers --judge qwen2.5:1.5b" in s
-    assert "chosen from your outputs" in s and "--score exact|json|judge|script:<file>" in s
-    assert "With your own labeled examples no teacher is needed" in s
-    assert "judge if you name one" in s and "accept the one `spill plan` recommends" in s
-    shown = re.search(r"`schema.json` says.*?```\n(.*?)```", s, re.S).group(1)
+    assert "#your-own-data-in-detail" in s
+    guide = (ROOT / "docs/guides/turn-a-csv-of-examples-into-an-evaluated-model.md").read_text()
+    for cmd in ("spill init orders.csv --input text --output json --schema schema.json --project orders",
+                "spill init answers.csv --input prompt --output answer --project answers",
+                "spill build answers --judge qwen2.5:1.5b", "spill example dolly-qa --tiny"):
+        assert cmd in guide, cmd
     fixture = ROOT / "tests/fixtures/own-data/schema.json"
-    import json
-    assert json.loads(shown) == json.loads(fixture.read_text())
-    assert shown.strip() == fixture.read_text().strip(), "the README shows the fixture verbatim"
+    assert fixture.exists()
 
 
-def test_understand_the_result_shows_the_baseline_win_and_links_the_export_check():
-    s = _section("Understand the result")
-    assert "scored 0.111 higher than the trained student" in s
+def test_what_the_build_tells_you_names_the_baseline_and_links_the_export_check():
+    s = _section("What the build tells you")
+    assert "simple baseline" in s and "If the simple approach wins, it says so" in s
     assert "whether fine-tuning beats a simpler approach" in s
-    assert "export-diagnosis" in s
-    assert "four-row" not in s
+    assert "export-diagnosis" in s and "docs/reports/index.md" in s
 
 
-def test_go_further_and_support_sections():
-    s = _section("Go further")
-    for need in ("Continue an interrupted training run", "JSON extraction", "Offline bundles", "dolly-qa",
-                 "--deadline", "docs/portability.md#continuing-on-another-machine-step-by-step"):
+def test_the_large_model_section_says_both_roles_are_optional_and_never_accuracy():
+    s = _section("The large model")
+    for need in ("**Teacher.**", "**Judge.**", "never accuracy", "bigger than your memory",
+                 "Nothing is downloaded unless you name it or accept", "no large model runs at all",
+                 "#when-a-teacher-is-useful", "#sample-projects"):
         assert need in s, need
-    assert "Large teachers" not in s, "the large teacher moved up, to its own section after the result"
-    assert s.index("Continue an interrupted") < s.index("JSON extraction")
+
+
+def test_continue_and_status_sections():
+    s = _section("Continue on another machine")
+    assert "docs/portability.md#continuing-on-another-machine-step-by-step" in s
     assert "spill move" not in s and "s3://" not in s, "the S3 walkthrough lives in docs/portability.md"
     walk = (ROOT / "docs/portability.md").read_text()
     for cmd in ("spill build tickets2 --stop-after train:12", "spill move tickets2 s3://my-bucket/tickets2",
                 "spill resume s3://my-bucket/tickets2"):
         assert cmd in walk, cmd
-    t = _section("Support and limitations")
-    assert "| platform | status |" in t and "issues/1" in t
-    for need in ("small models", "CUDA is untested", "differ in quality"):
+    t = _section("Status")
+    for need in ("small models", "NVIDIA is built but untested", "issues/1", "differ in quality",
+                 "proven at the engine level, not end to end"):
         assert need in t, need
-    for link in ("docs/prior-art.md", "docs/architecture.md", "docs/plan.md", "/discussions"):
+    for link in ("docs/prior-art.md", "docs/architecture.md", "docs/plan.md", "/discussions",
+                 "docs/linux.md#evidence-by-platform"):
         assert link in t, link
-
-
-def test_large_teacher_and_judge_follow_the_result_and_say_both_are_optional():
-    names = re.findall(r"^## (.+)$", README, re.M)
-    assert names.index("Large teacher and judge") == names.index("Understand the result") + 1
-    s = _section("Large teacher and judge")
-    for need in ("Both are optional", "A teacher", "A judge", "worth it", "never accuracy",
-                 "never scores its own outputs", "Nothing is downloaded unless you name it or accept",
-                 "bigger than your memory", "[Measured: Llama 3.3 70B", "rough instrument"):
-        assert need in s, need
 
 
 def test_moved_pages_are_in_the_nav_and_one_click_from_the_readme():
@@ -160,15 +137,17 @@ def test_moved_pages_are_in_the_nav_and_one_click_from_the_readme():
                  "reports/020-restore-vision.md",
                  "guides/turn-a-csv-of-examples-into-an-evaluated-model.md"):
         assert page in nav, page
-        assert page.split("/")[-1] in README or page in README or page in (
-            "reports/018-readme-pass.md"), page
+    for page in ("prior-art.md", "architecture.md", "portability.md", "plan.md",
+                 "guides/turn-a-csv-of-examples-into-an-evaluated-model.md", "reports/index.md"):
+        assert page in README, page
     for anchor in ("your-own-data-in-detail", "sample-projects", "when-a-teacher-is-useful"):
         assert f"#{anchor}" in README
 
 
 def test_readme_concept_names_are_only_linked_names():
     prose = re.sub(r"```.*?```", "", README, flags=re.S)
-    for term in ("lora", "ownership fenc", "lineage", "distillation", "split rule", "evaluation protocol"):
+    for term in ("lora", "ownership fenc", "lineage", "distillation", "split rule", "evaluation protocol",
+                 "mlx", "pytorch", "embedding", "bf16", "adapter"):
         assert term not in prose.lower(), term
 
 
@@ -179,36 +158,16 @@ def test_every_output_line_in_the_readme_is_from_the_real_mlx_capture():
     captured = "\n".join(s["stdout"] for s in cap["steps"])
     commands = {s["command"] for s in cap["steps"]} | {"pip install git+https://github.com/streamweights/streamweights"}
     shown = 0
-    for title in ("Try it", "Understand the result"):
-        for block in re.findall(r"```\n(.*?)```", _section(title), re.S):
-            for line in block.splitlines():
-                if not line.strip() or line.startswith("#") or line.strip() in commands or line.strip() == "...":
-                    continue
-                assert line.strip() in captured, f"README shows output that was not captured: {line!r}"
-                shown += 1
-    assert shown >= 4
-    table = re.findall(r"^\| (.+?) \| ([\d.]+) \| (\d+) \|$", _section("Understand the result"), re.M)
-    assert [t[0] for t in table] == ["embedding baseline (MiniLM + logistic regression)",
-                                      "student, prompted, untrained", "student, trained"]
-    report = next(s["stdout"] for s in cap["steps"] if s["command"].startswith("spill report"))
-    for name, acc, rows in table:
-        cells = next(l for l in report.splitlines() if l.startswith(f"| {name} |")).split("|")[1:-1]
-        assert (cells[0].strip(), cells[1].strip(), cells[3].strip()) == (name, acc, rows), name
-    assert "```" not in re.search(r"^\| comparator.*?\n\n", _section("Understand the result"), re.S | re.M).group(0)
-
-
-def test_the_judged_result_in_the_readme_is_from_the_real_metal_capture():
-    import json
-    cap = json.loads((ROOT / "docs/reports/data/020-judged-mlx.json").read_text())
-    assert cap["ok"] and cap["device"].startswith("Device(gpu") and cap["engine"] == "mlx"
-    captured = next(s["stdout"] for s in cap["steps"] if s["command"].startswith("spill build"))
-    shown = 0
-    for block in re.findall(r"```\n(.*?)```", _section("Large teacher and judge"), re.S):
+    for block in re.findall(r"```\n(.*?)```", _top(), re.S):
         for line in block.splitlines():
-            assert line.rstrip() in captured, f"README shows output that was not captured: {line!r}"
+            if not line.strip() or line.startswith("#") or line.strip() in commands:
+                continue
+            assert line.strip() in captured, f"README shows output that was not captured: {line!r}"
             shown += 1
-    assert shown == 5
-    assert "13 validation rows" in _section("Large teacher and judge")
+    assert shown == 1, "the top shows exactly one output line: the model's answer"
+    build = next(s for s in cap["steps"] if s["command"] == "spill build tickets")
+    assert f"in {int(build['seconds'])} s on an M4 Pro" in _top(), "the build time is the captured wall-clock time"
+    assert "84 training rows" in build["stdout"] and "84 training rows" in _top()
 
 
 def _slug(heading: str) -> str:
