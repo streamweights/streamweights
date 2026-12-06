@@ -42,7 +42,7 @@ jobs:
   macos-finish:
     name: Linux to macOS, finish on macOS
     needs: linux-start
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -67,7 +67,7 @@ jobs:
 
   macos-start:
     name: macOS to Linux, start on macOS
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

@@ -53,57 +53,57 @@ Usage: spill build [OPTIONS] {folder}
   evals.jsonl builds as before.
 
 Arguments:
-  folder  a folder with evals.jsonl and train.jsonl and/or prompts.jsonl
-          [required]
+  folder <str>  a folder with evals.jsonl and train.jsonl and/or prompts.jsonl
+                [required]
 
 Options:
-  --student <str>       the small model to build on (default: chosen from this
-                        machine: qwen2.5:7b on Apple silicon, qwen2.5:0.5b on
-                        a CPU)
-  --teacher <str>       the big model that answers prompts.jsonl (default:
-                        llama3.3:70b on Apple silicon; on a CPU the largest
-                        whose distill estimate is under 12 h)
-  --judge <str>         project folders, open-ended output: the model that
-                        scores outputs against the rubric (a tag, a Hugging
-                        Face repo, `recommended`, or `none`)
-  --distill-loss <str>  project folders with a teacher: kl | ce | mix
-                        (default: mix when the teacher and student share a
-                        tokenizer, otherwise ce)
-  --kd-temp <float>     project folders: temperature of the kl loss (default
-                        1)
-  --kd-alpha <float>    project folders, mix: weight of the kl term (default
-                        0.5)
-  --deadline <str>      project folders: a duration (2h) or timestamp; builds
-                        only if the project as configured is estimated to fit,
-                        and never lowers a setting to make it fit
-  --kd-topk <int>       project folders: top-k log-probs the teacher keeps per
-                        token (default 20)
-  --compare <str>       add this model's score to the table (repeatable)
-  --base <str>          train the adapter on this (big) model itself instead
-                        of the student
-  --weight-own <float>  with both train.jsonl and prompts.jsonl: your answers
-                        count this many times to the teacher's 1  [default:
-                        2.0]
-  --epochs <float>      passes over the training data (default 2)
-  --notify <str>        POST a small JSON to this URL when done or stopped
-  --quiet               one progress line per stage
-  --state <str>         portable build state: a path, s3://, gs://, az://
-                        (default: <folder>/.build/); the build continues from
-                        it on any supported machine and engine
-  --engine <str>        mlx | torch-cpu | torch-cuda (default: chosen from the
-                        hardware)
-  --headless            JSON-lines events on stdout, exit 75 when preempted
-                        (automatic when stdout is not a terminal)
-  --config <path>       run the invocation stored in this job.json
-  --emit-config <path>  write this invocation to job.json and exit
-  --table               print the table of a finished or stopped build from
-                        its state (which engine, machine and OS made each
-                        stage) and exit
-  --reference <str>     with --table: the state of an uninterrupted build, for
-                        a reference column
-  --new-run             project folders: build again as a new run even if a
-                        run already has these exact inputs
-  --help                Show this message and exit.
+  --student <str>        the small model to build on (default: chosen from
+                         this machine: qwen2.5:7b on Apple silicon,
+                         qwen2.5:0.5b on a CPU)
+  --teacher <str>        the big model that answers prompts.jsonl (default:
+                         llama3.3:70b on Apple silicon; on a CPU the largest
+                         whose distill estimate is under 12 h)
+  --judge <str>          project folders, open-ended output: the model that
+                         scores outputs against the rubric (a tag, a Hugging
+                         Face repo, `recommended`, or `none`)
+  --distill-loss <str>   project folders with a teacher: kl | ce | mix
+                         (default: mix when the teacher and student share a
+                         tokenizer, otherwise ce)
+  --kd-temp <float>      project folders: temperature of the kl loss (default
+                         1)
+  --kd-alpha <float>     project folders, mix: weight of the kl term (default
+                         0.5)
+  --deadline <str>       project folders: a duration (2h) or timestamp; builds
+                         only if the project as configured is estimated to
+                         fit, and never lowers a setting to make it fit
+  --kd-topk <int>        project folders: top-k log-probs the teacher keeps
+                         per token (default 20)
+  --compare <list[str]>  add this model's score to the table (repeatable)
+  --base <str>           train the adapter on this (big) model itself instead
+                         of the student
+  --weight-own <float>   with both train.jsonl and prompts.jsonl: your answers
+                         count this many times to the teacher's 1  [default:
+                         2.0]
+  --epochs <float>       passes over the training data (default 2)
+  --notify <str>         POST a small JSON to this URL when done or stopped
+  --quiet                one progress line per stage
+  --state <str>          portable build state: a path, s3://, gs://, az://
+                         (default: <folder>/.build/); the build continues from
+                         it on any supported machine and engine
+  --engine <str>         mlx | torch-cpu | torch-cuda (default: chosen from
+                         the hardware)
+  --headless             JSON-lines events on stdout, exit 75 when preempted
+                         (automatic when stdout is not a terminal)
+  --config <path>        run the invocation stored in this job.json
+  --emit-config <path>   write this invocation to job.json and exit
+  --table                print the table of a finished or stopped build from
+                         its state (which engine, machine and OS made each
+                         stage) and exit
+  --reference <str>      with --table: the state of an uninterrupted build,
+                         for a reference column
+  --new-run              project folders: build again as a new run even if a
+                         run already has these exact inputs
+  --help                 Show this message and exit.
 
   Example: spill build banking77-quick
 ```
@@ -117,8 +117,8 @@ Usage: spill example [OPTIONS] [name]
   untrained models).
 
 Arguments:
-  name  which example (banking77, snips, dolly-qa, relay)  [default:
-        banking77]
+  name <str>  which example (banking77, snips, dolly-qa, relay)  [default:
+              banking77]
 
 Options:
   --quick  the under-an-hour variant: 100 evals, 500 train rows, student
@@ -140,10 +140,10 @@ Usage: spill run [OPTIONS] {model} {input_jsonl}
   HF repo id.
 
 Arguments:
-  model        curated tag (llama3.3:70b), HF repo id (org/name[@rev]),
-               optionally +<adapter> (local dir or HF repo)  [required]
-  input_jsonl  prompts JSONL (plain, OpenAI batch or chat rows), or `sample`
-               [required]
+  model <str>        curated tag (llama3.3:70b), HF repo id (org/name[@rev]),
+                     optionally +<adapter> (local dir or HF repo)  [required]
+  input_jsonl <str>  prompts JSONL (plain, OpenAI batch or chat rows), or
+                     `sample`  [required]
 
 Options:
   --quant <str>         8bit|4bit (mlx) or Q8_0|Q4_K_M (gguf); bf16 is the
@@ -177,10 +177,10 @@ Usage: spill distill [OPTIONS] {teacher} {input_jsonl}
   top-k log-probs, or its log-probs over targets you supply (--score).
 
 Arguments:
-  teacher      teacher model: tag or HF repo id (optionally +adapter)
-               [required]
-  input_jsonl  prompts (batch/chat JSONL), or with --score chat rows that end
-               with an assistant target  [required]
+  teacher <str>      teacher model: tag or HF repo id (optionally +adapter)
+                     [required]
+  input_jsonl <str>  prompts (batch/chat JSONL), or with --score chat rows
+                     that end with an assistant target  [required]
 
 Options:
   --score               teacher-forced: score the given assistant targets,
@@ -214,10 +214,10 @@ Usage: spill tune [OPTIONS] {model} {train_jsonl}
   Train a LoRA adapter on your data against the full-precision base.
 
 Arguments:
-  model        base model: tag, Hugging Face repo id, or a local safetensors
-               directory  [required]
-  train_jsonl  training JSONL: {prompt, answer} rows, or OpenAI chat rows
-               (messages)  [required]
+  model <str>         base model: tag, Hugging Face repo id, or a local
+                      safetensors directory  [required]
+  train_jsonl <path>  training JSONL: {prompt, answer} rows, or OpenAI chat
+                      rows (messages)  [required]
 
 Options:
   --name <str>          adapter name (see: spill adapters)  [required]
@@ -267,10 +267,11 @@ Usage: spill eval [OPTIONS] {input_jsonl} [models]...
   disagree.
 
 Arguments:
-  input_jsonl  eval JSONL: prompts plus an `expected` field per row
-               [required]
-  models...    one or more models, each optionally +adapter; omitted: every
-               model with a run against this file's hash
+  input_jsonl <str>      eval JSONL: prompts plus an `expected` field per row
+                         [required]
+  models... <list[str]>  one or more models, each optionally +adapter;
+                         omitted: every model with a run against this file's
+                         hash
 
 Options:
   --metric <str>        exact_match | contains | regex | json_field | judge |
@@ -307,7 +308,7 @@ Usage: spill export [OPTIONS] {model}
   verified export record.
 
 Arguments:
-  model  <base>+<adapter>, e.g. qwen2.5:7b+banking77  [required]
+  model <str>  <base>+<adapter>, e.g. qwen2.5:7b+banking77  [required]
 
 Options:
   --out <path>         directory for the merged model (default:
@@ -391,7 +392,7 @@ Usage: spill tail [OPTIONS] [job]
   Follow results.jsonl of the latest (or named) job.
 
 Arguments:
-  job  job id (default: the latest job)
+  job <str>  job id (default: the latest job)
 
 Options:
   --help  Show this message and exit.
@@ -408,7 +409,7 @@ Usage: spill resume [OPTIONS] [job]
   build.
 
 Arguments:
-  job  job id or build folder (default: the latest job)
+  job <str>  job id or build folder (default: the latest job)
 
 Options:
   --headless       JSON-lines events on stdout, exit 75 when preempted
@@ -446,7 +447,7 @@ Usage: spill check [OPTIONS] {path}
   Validate a JSONL file; prints the first error with its line number.
 
 Arguments:
-  path  a batch, chat, eval or distillation-target JSONL  [required]
+  path <path>  a batch, chat, eval or distillation-target JSONL  [required]
 
 Options:
   --help  Show this message and exit.

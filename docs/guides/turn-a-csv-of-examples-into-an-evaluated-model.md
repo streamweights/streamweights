@@ -86,8 +86,35 @@ The README shows the shape of the two CSV formats. The details:
 - **A scoring script of your own** with `--score script:my_score.py`, a Python file with `def score(row) -> float`. `row` is `{"id", "input", "gold", "text", "pred"}` (`text` is the model's raw output); the mean is `script_score` and becomes the primary metric. The script is copied into the project, its sha256 is part of the protocol, and changing it makes the next build a new run.
 - **Prompts without answers** with `--unlabeled prompts.csv` (the same input column, or `prompt`). A teacher answers them and the student trains on those answers next to yours; they need a teacher, and any prompt that matches a training, validation or test input is removed at `init`.
 - **JSON extraction** needs an input column and a column holding one JSON object per row (`text,json`), and optionally a JSON Schema file: `spill init orders.csv --input text --output json --schema schema.json --project orders`. Without `--schema` one is derived from the training rows. A comma or a double quote inside a cell needs the cell in double quotes with each inner quote doubled, as in `"{""order_id"": ""A-1655""}"`.
-- **The schema used in the README** is `tests/fixtures/own-data/schema.json` in the repository; the docs harness runs both workflows against `my-tickets.csv` and `orders.csv` from that folder, 120 rows each, with exactly these commands.
+- **An example schema** is `tests/fixtures/own-data/schema.json` in the repository; the docs harness runs the three workflows below against `my-tickets.csv`, `orders.csv` and `answers.csv` from that folder, 120 rows each, with exactly these commands.
 - A JSONL file with the same keys works instead of a CSV. Row problems are reported as file, row, problem and fix. Your own `--val` and `--test` files are kept as given and rejected if they overlap the training rows.
+
+Then build, export and ask, whatever the task:
+
+```
+# classification
+spill init my-tickets.csv --input text --output label --project my-tickets
+spill build my-tickets
+spill export my-tickets
+python my-tickets/exports/*/run_safetensors.py "Can I get a new PIN at a cash machine?"
+```
+
+```
+# JSON extraction
+spill init orders.csv --input text --output json --schema schema.json --project orders
+spill build orders
+spill export orders
+python orders/exports/*/run_safetensors.py "Order B-2201: cancel the glass vase"
+```
+
+```
+# open-ended answers, judged by a model you name
+spill init answers.csv --input prompt --output answer --project answers
+spill plan answers
+spill build answers --judge qwen2.5:1.5b
+```
+
+A runnable open-ended sample: `spill example dolly-qa --tiny`.
 
 ## Sample projects
 
