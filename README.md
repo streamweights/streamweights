@@ -9,9 +9,10 @@ Measured: [Llama 3.3 70B, unquantized, on a 48 GB MacBook Pro](docs/reports/002-
 ```
 pip install git+https://github.com/streamweights/streamweights
 spill example banking77 --tiny
-spill build banking77-tiny
-spill export banking77-tiny
-python banking77-tiny/exports/*/run_safetensors.py "Can I change my PIN at any ATM?"
+spill init banking77-tiny/banking77.csv --input text --output label --project tickets
+spill build tickets
+spill export tickets
+python tickets/exports/*/run_safetensors.py "Can I change my PIN at any ATM?"
 ```
 
 ```
