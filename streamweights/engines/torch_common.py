@@ -189,7 +189,7 @@ class TorchKV:
         self.used = 0
         self.shared = shared          # (K, V) [1, H, P, D] of a prefix every row begins with
 
-    def update(self, key, value, layer_idx=None, cache_kwargs=None):
+    def update(self, key, value, layer_idx=None, cache_kwargs=None, **kwargs):
         B, H, L, D = key.shape
         if self.keys is None:
             cap = ((L + self.STEP - 1) // self.STEP) * self.STEP
